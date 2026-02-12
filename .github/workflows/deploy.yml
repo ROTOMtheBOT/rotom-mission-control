@@ -1,0 +1,54 @@
+name: Deploy Mission Control
+
+on:
+  push:
+    branches: ["main"]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup SSH
+        run: |
+          set -euo pipefail
+          PORT="${{ secrets.VPS_PORT }}"
+          PORT="${PORT:-22}"
+          mkdir -p ~/.ssh
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p "$PORT" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Remote pre-sync backup
+        run: |
+          set -euo pipefail
+          PORT="${{ secrets.VPS_PORT }}"
+          PORT="${PORT:-22}"
+          ssh -p "$PORT" "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            'mkdir -p /home/rotom/backups/mission-control && ts=$(date +%Y%m%d-%H%M%S) && tar -czf /home/rotom/backups/mission-control/pre-sync-$ts.tar.gz -C /home/rotom/rotom-mission-control .'
+
+      - name: Sync repo to VPS
+        run: |
+          set -euo pipefail
+          PORT="${{ secrets.VPS_PORT }}"
+          PORT="${PORT:-22}"
+          rsync -az --delete \
+            --exclude ".git" \
+            --exclude "node_modules" \
+            --exclude ".next" \
+            --exclude "data" \
+            --exclude ".env" \
+            -e "ssh -p $PORT" \
+            ./ \
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/home/rotom/rotom-mission-control/"
+
+      - name: Deploy on VPS
+        run: |
+          set -euo pipefail
+          PORT="${{ secrets.VPS_PORT }}"
+          PORT="${PORT:-22}"
+          ssh -p "$PORT" "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            '/home/rotom/bin/deploy-mission-control.sh'

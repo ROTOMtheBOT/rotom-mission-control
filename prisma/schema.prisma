@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Mission {
+  id        Int      @id @default(autoincrement())
+  title     String
+  status    String   @default("pending")
+  notes     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model MetricPoint {
+  id        Int      @id @default(autoincrement())
+  cpuLoad   Float
+  memUsed   Float
+  diskUsed  Float
+  createdAt DateTime @default(now())
+}
+
+model ActionLog {
+  id        Int      @id @default(autoincrement())
+  action    String
+  input     String
+  output    String
+  success   Boolean
+  createdAt DateTime @default(now())
+}
+
+model Skill {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  source    String
+  risk      String   @default("unknown")
+  allowed   Boolean  @default(false)
+  notes     String   @default("")
+  updatedAt DateTime @updatedAt
+}
+
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

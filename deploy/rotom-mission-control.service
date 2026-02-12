@@ -1,0 +1,21 @@
+[Unit]
+Description=Rotom Mission Control UI
+After=network.target
+
+[Service]
+Type=simple
+User=rotom
+Group=rotom
+WorkingDirectory=/home/rotom/rotom-mission-control
+EnvironmentFile=/home/rotom/rotom-mission-control/.env
+ExecStart=/usr/bin/npm run start
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/home/rotom/rotom-mission-control/data
+
+[Install]
+WantedBy=multi-user.target
